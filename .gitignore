@@ -5,6 +5,7 @@ __pycache__/
 
 # Cache & file besar
 cnn_mfcc_baseline/mfcc_cache/
+autoresearch_cnn_mfcc/
 *.npy
 *.log
 
