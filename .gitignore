@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
+
+# Cache & file besar
+cnn_mfcc_baseline/mfcc_cache/
+*.npy
+*.log
+
+# Tooling lokal
+.agents/
+.github/
