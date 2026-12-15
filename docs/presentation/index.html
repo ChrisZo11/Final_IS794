@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC (MusicECAPA1D)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Archival Editorial Palette — Restrained & Intentional */
+      --stage: #141311;
+      --paper: #F7F4EE;
+      --paper-tint: #EFEAE0;
+      --white: #FFFFFF;
+      --ink: #171614;
+      --ink-2: #403E39;
+      --ink-3: #736F67;
+      --rule: #DAD4C8;
+      --rule-strong: #171614;
+
+      /* Signature Accents (Strictly 2 + 1 Semantic) */
+      --indigo: #183B6B;       /* Primary scholarly ink (matches UMN) */
+      --indigo-wash: #EDF2F8;
+      --soga: #B5471D;         /* Nusantara terracotta / batik soga */
+      --soga-wash: #FAF0EB;
+      --sage: #1C644C;         /* Positive target indicator */
+      --sage-wash: #EBF5F1;
+
+      /* Typography */
+      --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+      --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+      --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--stage);
+      font-family: var(--sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Stage & 16:9 Viewport */
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #141311;
+      overflow: hidden;
+    }
+
+    .deck-viewport {
+      width: 1280px;
+      height: 720px;
+      position: relative;
+      transform-origin: center center;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55);
+      background: var(--paper);
+      overflow: hidden;
+    }
+
+    /* Base Slide */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      background: var(--paper);
+      padding: 40px 56px 48px;
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: fadeIn 180ms ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* Running Top Folio & Header */
+    .slide-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 14px;
+      margin-bottom: 20px;
+      border-bottom: 1.5px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--soga);
+    }
+
+    .slide-title {
+      font-family: var(--serif);
+      font-size: 30px;
+      font-weight: 600;
+      font-optical-sizing: auto;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .slide-title em {
+      font-style: italic;
+      font-weight: 500;
+      color: var(--indigo);
+    }
+
+    .header-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+      text-align: right;
+      white-space: nowrap;
+      padding-bottom: 3px;
+    }
+
+    /* Running Footer */
+    .slide-footer {
+      position: absolute;
+      bottom: 16px;
+      left: 56px;
+      right: 56px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--ink-3);
+      padding-top: 8px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .slide-footer .folio {
+      font-family: var(--mono);
+      font-weight: 500;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+
+    /* Structural Layout Primitives (No Card Soup) */
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 18px;
+    }
+
+    .flex-1 { flex: 1; min-height: 0; }
+    .col { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; min-height: 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; min-height: 0; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; min-height: 0; }
+    .split-54-46 { display: grid; grid-template-columns: 54% 1fr; gap: 26px; min-height: 0; }
+    .split-44-56 { display: grid; grid-template-columns: 44% 1fr; gap: 26px; min-height: 0; }
+    .split-38-62 { display: grid; grid-template-columns: 38% 1fr; gap: 26px; min-height: 0; }
+    .split-60-40 { display: grid; grid-template-columns: 60% 1fr; gap: 28px; min-height: 0; }
+    .split-58-42 { display: grid; grid-template-columns: 58% 1fr; gap: 26px; min-height: 0; }
+
+    /* Architectural Dividers */
+    .ruled-col {
+      border-top: 1px solid var(--rule);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ruled-col-strong {
+      border-top: 2px solid var(--ink);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .v-divider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      min-height: 0;
+    }
+
+    .v-divider-grid > :first-child {
+      padding-right: 32px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .v-divider-grid > :last-child {
+      padding-left: 32px;
+    }
+
+    /* Typography Elements */
+    .col-index {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--soga);
+      letter-spacing: 0.06em;
+    }
+
+    h3.subhead {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    h4.microhead {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+    }
+
+    p.prose {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    p.prose-sm {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    p.prose-xs {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+
+    .lead-statement {
+      font-family: var(--serif);
+      font-size: 20px;
+      line-height: 1.42;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .mono-code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      color: var(--indigo);
+      font-weight: 500;
+    }
+
+    .tnum { font-variant-numeric: tabular-nums; }
+
+    /* Clean Editorial List */
+    ul.ed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    ul.ed-list li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    ul.ed-list li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: var(--soga);
+      font-weight: 600;
+    }
+
+    ul.ed-list strong { color: var(--ink); font-weight: 600; }
+
+    /* Monumental Typographic KPIs (No Cards) */
+    .kpi-band {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+      padding: 14px 0;
+      flex-shrink: 0;
+    }
+
+    .kpi-cell {
+      padding: 0 20px;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kpi-cell:first-child { padding-left: 0; }
+    .kpi-cell:last-child { border-right: none; padding-right: 0; }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-3);
+    }
+
+    .kpi-num {
+      font-family: var(--serif);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-num.indigo { color: var(--indigo); }
+    .kpi-num.soga { color: var(--soga); }
+    .kpi-num.sage { color: var(--sage); }
+
+    .kpi-note {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    /* Callout Band (Flat, Editorial, Zero Shadow) */
+    .ink-band {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      flex-shrink: 0;
+    }
+
+    .ink-band h4 {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: #E08A5B;
+      margin-bottom: 4px;
+    }
+
+    .ink-band p {
+      font-size: 13px;
+      line-height: 1.48;
+      color: #D8D3C8;
+    }
+
+    .ink-band strong { color: #FFFFFF; font-weight: 600; }
+
+    .ink-metrics {
+      display: flex;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+
+    .ink-metric {
+      border-left: 1px solid rgba(255, 255, 255, 0.2);
+      padding-left: 16px;
+    }
+
+    .ink-metric strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 600;
+      line-height: 1.1;
+      color: #FFFFFF;
+    }
+
+    .ink-metric span {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #A8A297;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .wash-note {
+      background: var(--paper-tint);
+      border-left: 2.5px solid var(--indigo);
+      padding: 12px 16px;
+    }
+
+    .wash-note.soga { border-left-color: var(--soga); background: var(--soga-wash); }
+    .wash-note.sage { border-left-color: var(--sage); background: var(--sage-wash); }
+
+    /* LaTeX Booktabs Academic Table */
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1.5px solid var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.booktabs th {
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-align: left;
+      padding: 8px 8px 7px;
+      border-bottom: 1px solid var(--ink);
+    }
+
+    table.booktabs td {
+      padding: 6.5px 8px;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--rule);
+      vertical-align: middle;
+      line-height: 1.35;
+    }
+
+    table.booktabs tbody tr:last-child td { border-bottom: none; }
+
+    table.booktabs tr.row-ours td {
+      background: var(--indigo-wash);
+      color: var(--ink);
+      font-weight: 600;
+      border-top: 1px solid var(--indigo);
+    }
+
+    table.booktabs tr.row-total td {
+      border-top: 1px solid var(--ink);
+      color: var(--ink);
+      font-weight: 700;
+      background: var(--paper-tint);
+    }
+
+    table.booktabs .num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    table.booktabs th.num { text-align: right; }
+
+    /* Museum-Matted Figure Container */
+    .fig-mat {
+      background: var(--white);
+      border: 1px solid var(--rule);
+      padding: 12px 14px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+      cursor: zoom-in;
+      transition: border-color 150ms ease;
+    }
+
+    .fig-mat:hover { border-color: var(--ink); }
+
+    .fig-mat img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      min-height: 0;
+    }
+
+    .fig-cap {
+      font-family: var(--sans);
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-top: 8px;
+      text-align: left;
+      width: 100%;
+      border-top: 1px solid #EFECE6;
+      padding-top: 6px;
+      flex-shrink: 0;
+      line-height: 1.35;
+    }
+
+    .fig-cap strong { color: var(--ink); font-weight: 600; }
+
+    .zoom-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-family: var(--mono);
+      font-size: 10px;
+      background: var(--ink);
+      color: var(--paper);
+      padding: 3px 7px;
+      opacity: 0;
+      transition: opacity 150ms ease;
+      pointer-events: none;
+    }
+
+    .fig-mat:hover .zoom-tag { opacity: 0.9; }
+
+    /* Numbered Step List (Flat Hairline) */
+    .step-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .step-item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--rule);
+      align-items: baseline;
+    }
+
+    .step-item:last-child { border-bottom: 1px solid var(--rule); }
+
+    .step-n {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--soga);
+    }
+
+    .step-content strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 2px;
+    }
+
+    .step-content span {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-2);
+      display: block;
+    }
+
+    /* Tufte-Style Minimalist Bar Chart */
+    .tufte-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tbar-row {
+      display: grid;
+      grid-template-columns: 230px 1fr 64px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tbar-meta {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .tbar-meta small {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 400;
+      color: var(--ink-3);
+      margin-top: 1px;
+    }
+
+    .tbar-track {
+      height: 16px;
+      background: var(--paper-tint);
+      position: relative;
+    }
+
+    .tbar-fill {
+      height: 100%;
+      background: #A9A295;
+      position: relative;
+    }
+
+    .tbar-fill.base { background: var(--soga); }
+    .tbar-fill.ours { background: var(--indigo); }
+
+    .tbar-val {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: right;
+      color: var(--ink);
+    }
+
+    .tbar-tag {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #FFFFFF;
+      font-weight: 500;
+    }
+
+    /* Key-Value Spec Table */
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .kv-row {
+      display: grid;
+      grid-template-columns: 145px 1fr;
+      gap: 12px;
+      padding: 7px 0;
+      border-top: 1px solid var(--rule);
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .kv-row:last-child { border-bottom: 1px solid var(--rule); }
+    .kv-k { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kv-v { color: var(--ink); }
+
+    /* ==================== SLIDE 1: EDITORIAL COVER ==================== */
+    .slide-cover {
+      background: var(--paper);
+      padding: 44px 60px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide-cover.active { display: flex; }
+
+    /* Left Architectural Spine */
+    .cover-spine {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 10px;
+      background: var(--indigo);
+    }
+
+    .cover-spine::after {
+      content: '';
+      position: absolute;
+      left: 0; bottom: 0;
+      width: 10px;
+      height: 190px;
+      background: var(--soga);
+    }
+
+    .cover-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .umn-lockup {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .umn-lockup img {
+      height: 50px;
+      width: auto;
+      display: block;
+    }
+
+    .umn-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .umn-text strong {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: var(--ink);
+    }
+
+    .umn-text span {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .cover-meta-right {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .cover-meta-right strong {
+      color: var(--soga);
+      display: block;
+      letter-spacing: 0.08em;
+    }
+
+    .cover-center {
+      margin: auto 0;
+      max-width: 1060px;
+    }
+
+    .cover-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--soga);
+      margin-bottom: 14px;
+    }
+
+    .cover-title {
+      font-family: var(--serif);
+      font-size: 46px;
+      font-weight: 600;
+      font-optical-sizing: auto;
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 24px;
+    }
+
+    .cover-title em {
+      font-style: italic;
+      font-weight: 500;
+      color: var(--indigo);
+    }
+
+    .cover-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+      padding: 16px 0;
+      margin-top: 12px;
+    }
+
+    .cover-stat {
+      padding: 0 20px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .cover-stat:first-child { padding-left: 0; }
+    .cover-stat:last-child { border-right: none; padding-right: 0; }
+
+    .cover-stat strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cover-stat span {
+      display: block;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 3px;
+    }
+
+    .cover-authors {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 16px;
+      padding-top: 16px;
+    }
+
+    .author-cell strong {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .author-cell span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* ==================== SLIDE 16: DARK ARCHIVAL CLOSING ==================== */
+    .slide-closing {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 46px 60px 44px;
+      justify-content: space-between;
+    }
+
+    .slide-closing .kicker { color: #E08A5B; }
+
+    .closing-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(247, 244, 238, 0.2);
+    }
+
+    .closing-title {
+      font-family: var(--serif);
+      font-size: 38px;
+      font-weight: 500;
+      line-height: 1.16;
+      letter-spacing: -0.02em;
+      color: var(--paper);
+      max-width: 980px;
+      margin: 22px 0 24px;
+    }
+
+    .closing-title em {
+      font-style: italic;
+      color: #E08A5B;
+    }
+
+    .closing-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid rgba(247, 244, 238, 0.35);
+      border-bottom: 1px solid rgba(247, 244, 238, 0.16);
+      padding: 18px 0;
+      margin-bottom: 22px;
+    }
+
+    .closing-kpi {
+      padding: 0 20px;
+      border-right: 1px solid rgba(247, 244, 238, 0.15);
+    }
+
+    .closing-kpi:first-child { padding-left: 0; }
+    .closing-kpi:last-child { border-right: none; padding-right: 0; }
+
+    .closing-kpi strong {
+      display: block;
+      font-family: var(--serif);
+      font-size: 32px;
+      font-weight: 600;
+      color: #FFFFFF;
+      line-height: 1.1;
+    }
+
+    .closing-kpi span {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: #E08A5B;
+      margin: 4px 0 2px;
+    }
+
+    .closing-kpi small {
+      display: block;
+      font-size: 11px;
+      color: #A8A297;
+      line-height: 1.4;
+    }
+
+    .closing-refs {
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: #B8B2A6;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(247, 244, 238, 0.15);
+    }
+
+    .closing-refs strong {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #E08A5B;
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .closing-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 28px;
+      padding-top: 14px;
+    }
+
+    .closing-ai {
+      font-size: 11px;
+      color: #9A9489;
+      line-height: 1.45;
+      max-width: 760px;
+    }
+
+    .closing-qa {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-style: italic;
+      color: var(--paper);
+      white-space: nowrap;
+    }
+
+    /* ==================== MINIMAL FLOATING HUD ==================== */
+    .progress-rail {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      background: var(--soga);
+      z-index: 120;
+      transition: width 180ms ease;
+    }
+
+    .hud {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(23, 22, 20, 0.9);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(247, 244, 238, 0.14);
+      padding: 5px 10px;
+      border-radius: 4px;
+      z-index: 100;
+      color: #E5E0D5;
+      opacity: 0.35;
+      transition: opacity 200ms ease;
+    }
+
+    .hud:hover, .hud:focus-within { opacity: 1; }
+
+    .hud button {
+      background: transparent;
+      border: none;
+      color: #E5E0D5;
+      cursor: pointer;
+      padding: 5px 9px;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .hud button:hover { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    .hud button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .hud-counter {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #E08A5B;
+      padding: 0 8px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(247, 244, 238, 0.2);
+      margin: 0 4px;
+    }
+
+    /* Overview Grid Modal */
+    .overview-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 19, 17, 0.96);
+      z-index: 200;
+      display: none;
+      flex-direction: column;
+      padding: 32px 44px;
+      overflow-y: auto;
+    }
+
+    .overview-modal.open { display: flex; }
+
+    .overview-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid rgba(247, 244, 238, 0.2);
+      color: var(--paper);
+    }
+
+    .overview-top h2 {
+      font-family: var(--serif);
+      font-size: 24px;
+      font-weight: 500;
+    }
+
+    .overview-close {
+      background: transparent;
+      border: 1px solid rgba(247, 244, 238, 0.3);
+      color: var(--paper);
+      padding: 6px 14px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .ov-card {
+      background: #1F1E1B;
+      border: 1px solid rgba(247, 244, 238, 0.12);
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ov-card:hover { border-color: #E08A5B; background: #272521; }
+    .ov-card.current { border-color: #FFFFFF; background: #2A2824; }
+    .ov-num { font-family: var(--mono); font-size: 10.5px; color: #E08A5B; letter-spacing: 0.06em; }
+    .ov-title { font-family: var(--serif); font-size: 15px; color: var(--paper); line-height: 1.3; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.94);
+      z-index: 300;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 36px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox img {
+      max-width: 92vw;
+      max-height: 82vh;
+      background: #FFFFFF;
+      padding: 14px;
+      object-fit: contain;
+    }
+
+    .lightbox-cap {
+      color: #D8D3C8;
+      font-size: 13px;
+      margin-top: 14px;
+      max-width: 900px;
+      text-align: center;
+    }
+
+    /* Print / Save to PDF */
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body {
+        width: 1280px;
+        height: auto;
+        overflow: visible;
+        background: var(--paper);
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .hud, .progress-rail, .overview-modal, .lightbox, .zoom-tag { display: none !important; }
+      .stage { display: block; width: 1280px; height: auto; background: none; overflow: visible; }
+      .deck-viewport { width: 1280px; height: auto; transform: none !important; box-shadow: none; overflow: visible; }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        page-break-after: always;
+        break-after: page;
+        animation: none !important;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="progress-rail" id="progressRail"></div>
+
+<div class="stage">
+  <div class="deck-viewport" id="deckViewport">
+
+    <!-- ==================== SLIDE 1: COVER ==================== -->
+    <section class="slide slide-cover active" data-title="Sampul: Optimisasi CNN-MFCC (MusicECAPA1D)" data-section="00 • Cover">
+      <div class="cover-spine"></div>
+
+      <div class="cover-head">
+        <div class="umn-lockup">
+          <img src="assets/logo_header.png" alt="Logo Universitas Multimedia Nusantara" />
+          <div class="umn-text">
+            <strong>Universitas Multimedia Nusantara</strong>
+            <span>Fakultas Teknik &amp; Informatika • Program Studi Sistem Informasi</span>
+          </div>
+        </div>
+        <div class="cover-meta-right">
+          <strong>IS794-CL • DEEP LEARNING</strong>
+          <span>Final Project (Week 14) • Kelompok 06</span>
+        </div>
+      </div>
+
+      <div class="cover-center">
+        <div class="cover-kicker">Audio &amp; Music Information Retrieval • Nusantara Archival Corpus</div>
+        <h1 class="cover-title">
+          Optimisasi Convolutional Neural Network Berbasis Fitur MFCC untuk Klasifikasi Asal Wilayah <em>Musik Tradisional Indonesia</em> (7 Klaster Pulau)
+        </h1>
+
+        <div class="cover-stats">
+          <div class="cover-stat">
+            <strong>38 → 7</strong>
+            <span>38 provinsi dipetakan ke 7 klaster pulau (1.221 lagu)</span>
+          </div>
+          <div class="cover-stat">
+            <strong style="color:var(--indigo);">91,59%</strong>
+            <span>Held-Out Test Song-Level Macro-F1 (Acc 91,40%)</span>
+          </div>
+          <div class="cover-stat">
+            <strong style="color:var(--soga);">+29,79 pp</strong>
+            <span>Lonjakan vs replikasi baseline CNN 2D (61,80%)</span>
+          </div>
+          <div class="cover-stat">
+            <strong>0,71 GB</strong>
+            <span>Peak VRAM RTX 2050 • 1,31M param • &lt;0,3 dtk CPU</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cover-authors">
+        <div class="author-cell"><strong>Christian Zoe Beru Tena</strong><span>00000108336</span></div>
+        <div class="author-cell"><strong>Kelvin Alexander</strong><span>00000106797</span></div>
+        <div class="author-cell"><strong>Valentino Candako Hardi</strong><span>00000107746</span></div>
+        <div class="author-cell"><strong>Alfonsus Ronaldy Hidayat</strong><span>00000112181</span></div>
+        <div class="author-cell"><strong>Bimo Sekti Mahardika</strong><span>00000126658</span></div>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 2: LATAR BELAKANG ==================== -->
+    <section class="slide" data-title="Latar Belakang & Tujuan Penelitian" data-section="01 • Pendahuluan">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">01 • Pendahuluan &amp; Perumusan Masalah</span>
+          <h2 class="slide-title">Tantangan Klasifikasi Arsip Musik Nusantara <em>38 Provinsi</em></h2>
+        </div>
+        <div class="header-meta">7 Klaster Pulau • Korpus Unified_Pulau</div>
+      </div>
+
+      <div class="body">
+        <p class="lead-statement">
+          Rekaman musik tradisional dari 38 provinsi beredar luas tanpa label wilayah yang konsisten, sementara pendekatan CNN 2D konvensional tertahan di 61,80% Macro-F1 saat dihadapkan pada keragaman nasional.
+        </p>
+
+        <div class="grid-3 flex-1" style="margin-top:6px;">
+          <div class="ruled-col-strong">
+            <span class="col-index">MASALAH 01</span>
+            <h3 class="subhead">Pelestarian &amp; Metadata</h3>
+            <ul class="ed-list">
+              <li>Arsip publik (gamelan, angklung, sasando, tifa) minim keterangan daerah asal yang terstruktur.</li>
+              <li>Pelabelan manual lambat dan mudah subjektif antar-pendengar pada wilayah bertetangga.</li>
+            </ul>
+          </div>
+          <div class="ruled-col-strong">
+            <span class="col-index">MASALAH 02</span>
+            <h3 class="subhead">Limitasi Baseline CNN 2D</h3>
+            <ul class="ed-list">
+              <li>Replikasi <strong>Luis &amp; Rokhman (2022)</strong> tertahan di <strong>61,80% Macro-F1</strong> (Acc 63,64%) pada korpus 38 provinsi.</li>
+              <li>Konvolusi 2D kurang sesuai membaca koefisien MFCC yang ortogonal; data timpang <strong>5,32×</strong>.</li>
+            </ul>
+          </div>
+          <div class="ruled-col-strong">
+            <span class="col-index">MASALAH 03</span>
+            <h3 class="subhead">Keterbatasan Komputasi</h3>
+            <ul class="ed-list">
+              <li>Model audio Transformer/ResNet 2D terlalu berat untuk laptop GPU kelas pemula (<strong>4 GB VRAM</strong>).</li>
+              <li>Diperlukan model ringan, cepat di CPU standar, dan akurat di tingkat lagu penuh.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="ink-band">
+          <div>
+            <h4>Tujuan &amp; Kriteria Keberhasilan</h4>
+            <p>Mengoptimalkan CNN berbasis MFCC 6-kanal menuju arsitektur <strong>CNN 1D Multi-Skala (MusicECAPA1D)</strong> dengan keputusan tingkat lagu via <strong>Majority Vote (Modus)</strong>.</p>
+          </div>
+          <div class="ink-metrics">
+            <div class="ink-metric"><strong>&gt; 80%</strong><span>Song Macro-F1</span></div>
+            <div class="ink-metric"><strong>&lt; 3,5 GB</strong><span>Batas Aman VRAM</span></div>
+            <div class="ink-metric"><strong>&lt; 0,3 dtk</strong><span>Inferensi CPU</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">02 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 3: STUDI LITERATUR ==================== -->
+    <section class="slide" data-title="Studi Literatur & Celah Penelitian (2022–2026)" data-section="02 • Literatur">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">02 • Tinjauan Pustaka (2022–2026)</span>
+          <h2 class="slide-title">Matriks Studi Terdahulu &amp; <em>Research Gap</em></h2>
+        </div>
+        <div class="header-meta">7 Jurnal Internasional • 4 Fondasi Arsitektur</div>
+      </div>
+
+      <div class="body">
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th style="width:19%;">Peneliti (Tahun)</th>
+              <th style="width:22%;">Domain &amp; Cakupan</th>
+              <th style="width:21%;">Fitur &amp; Metode</th>
+              <th style="width:14%;">Hasil Utama</th>
+              <th style="width:24%;">Celah / Relevansi</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Luis &amp; Rokhman (2022)</strong></td>
+              <td>Lagu daerah 7 provinsi (YouTube)</td>
+              <td>MFCC + CNN 2D 3-lapis + Modus</td>
+              <td class="tnum">Acc 74,03%</td>
+              <td>Baseline langsung; 7 provinsi &amp; CNN 2D polos.</td>
+            </tr>
+            <tr>
+              <td><strong>Mahardhika dkk. (2023)</strong></td>
+              <td>500 lagu 10 provinsi (IRSD)</td>
+              <td>Fitur MIR + PCC-LDA + K-NN</td>
+              <td class="tnum">Acc 84,70%</td>
+              <td>Non-deep-learning; bergantung fitur manual statis.</td>
+            </tr>
+            <tr>
+              <td><strong>Giri &amp; Radhitya (2023)</strong></td>
+              <td>500 lagu 10 provinsi (IRSD)</td>
+              <td>67 fitur akustik + SVM / K-NN</td>
+              <td class="tnum">SVM 73% / KNN 69%</td>
+              <td>Tanpa pemodelan sekuensial-temporal.</td>
+            </tr>
+            <tr>
+              <td><strong>Muljono dkk. (2024)</strong></td>
+              <td>Tempo kendang gamelan (3 kelas)</td>
+              <td>MFCC + CNN vs Mel-Spec</td>
+              <td class="tnum">Acc 97,00%</td>
+              <td>Membuktikan keunggulan MFCC pada perkusi tradisi.</td>
+            </tr>
+            <tr>
+              <td><strong>Auliya dkk. (2025)</strong></td>
+              <td>4 genre populer Indonesia</td>
+              <td>MFCC + ResNet-50 vs VGG-16</td>
+              <td class="tnum">Acc 99% (F1 98%)</td>
+              <td>Genre modern, bukan 38 provinsi; bobot berat.</td>
+            </tr>
+            <tr>
+              <td><strong>Nengsih dkk. (2026)</strong></td>
+              <td>2.000 rekaman 4 instrumen</td>
+              <td>MFCC + Augmentasi + CNN ringan</td>
+              <td class="tnum">Acc 85,71% (F1 85%)</td>
+              <td>Instrumen tunggal, belum polifonik lagu utuh.</td>
+            </tr>
+            <tr>
+              <td><strong>Sentana (2026)</strong></td>
+              <td>5 ansambel gamelan Bali</td>
+              <td>MFCC/Chroma/Contrast + ConvLSTM</td>
+              <td class="tnum">Val Acc 75,00%</td>
+              <td>Sub-wilayah Bali; variansi F1 lebar (0,50–0,91).</td>
+            </tr>
+            <tr class="row-ours">
+              <td><strong>Penelitian Ini (2026)</strong></td>
+              <td>1.221 lagu, 38 prov → 7 pulau</td>
+              <td>6-ch MFCC + CNN 1D (MusicECAPA1D)</td>
+              <td class="tnum">Test F1 91,59%</td>
+              <td>Optimisasi terstruktur 2D→1D (1,31M, 0,71 GB).</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="v-divider-grid" style="margin-top:auto;">
+          <div>
+            <h4 class="microhead" style="color:var(--soga); margin-bottom:5px;">Celah Penelitian (Research Gap)</h4>
+            <p class="prose-sm">Belum ada studi yang menguji transisi terstruktur dari CNN 2D konvensional ke <strong>CNN 1D multi-skala (ECAPA-TDNN / SE-Res2Net-1D)</strong> berbasis MFCC pada korpus penuh <strong>38 provinsi Indonesia</strong> dengan jejak memori &lt;1 GB VRAM.</p>
+          </div>
+          <div>
+            <h4 class="microhead" style="color:var(--indigo); margin-bottom:5px;">Fondasi Arsitektur &amp; Regularisasi</h4>
+            <p class="prose-sm"><strong>SE-Net</strong> (Hu dkk., 2018) • <strong>Res2Net</strong> (Gao dkk., 2021) • <strong>ECAPA-TDNN + MFA + ASP</strong> (Desplanques dkk., 2020) • <strong>Mixup</strong> (Zhang dkk., 2018).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">03 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 4: CRISP-DM ==================== -->
+    <section class="slide" data-title="Kerangka Penelitian Berbasis CRISP-DM" data-section="03 • Metodologi">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">03 • Metodologi Penelitian</span>
+          <h2 class="slide-title">Kerangka Kerja Enam Fase <em>CRISP-DM</em></h2>
+        </div>
+        <div class="header-meta">Chapman dkk. (2000) • Siklus Umpan Balik Iteratif</div>
+      </div>
+
+      <div class="body">
+        <div class="fig-mat flex-1" data-caption="Gambar 4.1. Kerangka Penelitian Enam Fase Berbasis CRISP-DM untuk Optimisasi CNN-MFCC Musik Tradisional Indonesia.">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_4_1_crisp_dm.png" alt="Kerangka Penelitian CRISP-DM" />
+        </div>
+
+        <div class="grid-6" style="flex-shrink:0;">
+          <div class="ruled-col">
+            <span class="col-index">01</span>
+            <h4 class="microhead">Business</h4>
+            <p class="prose-xs">38 prov → 7 pulau; target Macro-F1 &gt;80%, VRAM &lt;3,5 GB.</p>
+          </div>
+          <div class="ruled-col">
+            <span class="col-index">02</span>
+            <h4 class="microhead">Data Und.</h4>
+            <p class="prose-xs">Audit 1.221 lagu, 61.816 segmen, 0 corrupt, rasio 5,32×.</p>
+          </div>
+          <div class="ruled-col">
+            <span class="col-index">03</span>
+            <h4 class="microhead">Data Prep</h4>
+            <p class="prose-xs">16 kHz WAV, MFCC 20×157, <span class="mono-code">CepstralTransform</span> 6-ch.</p>
+          </div>
+          <div class="ruled-col">
+            <span class="col-index">04</span>
+            <h4 class="microhead">Modeling</h4>
+            <p class="prose-xs">Iterasi 5 tahap: Baseline 2D → SE-ResNet2D → MusicECAPA1D.</p>
+          </div>
+          <div class="ruled-col">
+            <span class="col-index">05</span>
+            <h4 class="microhead">Evaluation</h4>
+            <p class="prose-xs">Val (990 lagu) pilih Epoch 12; uji resmi Test (988 lagu).</p>
+          </div>
+          <div class="ruled-col">
+            <span class="col-index">06</span>
+            <h4 class="microhead">Deployment</h4>
+            <p class="prose-xs">Checkpoint 5,05 MB + Streamlit Cloud + uji CPU.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">04 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 5: AKUISISI & DATASET ==================== -->
+    <section class="slide" data-title="Akuisisi & Cakupan Dataset Unified_Pulau" data-section="04 • Data & EDA">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">04 • Akuisisi, Kurasi &amp; Integritas Data</span>
+          <h2 class="slide-title">Korpus <em>Unified_Pulau</em>: 38 Provinsi dalam 7 Klaster Pulau</h2>
+        </div>
+        <div class="header-meta">0 Corrupt Files • 0 NaN/Inf • 85,86 Jam Audio</div>
+      </div>
+
+      <div class="body split-54-46 flex-1">
+        <div class="col" style="justify-content:space-between;">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>Klaster Pulau</th>
+                <th class="num">Prov.</th>
+                <th class="num">Lagu Unik</th>
+                <th class="num">Segmen (5 dtk)</th>
+                <th class="num">Bobot Inv.</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Bali &amp; Nusa Tenggara</strong></td><td class="num">3</td><td class="num">123</td><td class="num">6.224</td><td class="num">1,42×</td></tr>
+              <tr><td><strong>Jawa</strong></td><td class="num">6</td><td class="num">233</td><td class="num">11.789</td><td class="num">0,75×</td></tr>
+              <tr><td><strong>Kalimantan</strong></td><td class="num">5</td><td class="num">149</td><td class="num">7.407</td><td class="num">1,20×</td></tr>
+              <tr><td><strong>Maluku</strong></td><td class="num">2</td><td class="num">68</td><td class="num">3.325</td><td class="num">2,69×</td></tr>
+              <tr><td><strong>Papua</strong></td><td class="num">6</td><td class="num">134</td><td class="num">6.746</td><td class="num">1,32×</td></tr>
+              <tr><td><strong>Sulawesi</strong></td><td class="num">6</td><td class="num">174</td><td class="num">8.934</td><td class="num">0,98×</td></tr>
+              <tr><td><strong>Sumatera</strong></td><td class="num">10</td><td class="num">340</td><td class="num">17.391</td><td class="num">0,51×</td></tr>
+              <tr class="row-total"><td><strong>Total Nasional</strong></td><td class="num">38</td><td class="num">1.221</td><td class="num">61.816</td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+
+          <div class="wash-note">
+            <h4 class="microhead" style="color:var(--indigo); margin-bottom:6px;">Standardisasi Audio &amp; Partisi Split (80 : 10 : 10)</h4>
+            <ul class="ed-list" style="gap:4px;">
+              <li style="font-size:12px;">Kurasi ketat menyisihkan remix/koplo, lagu anak populer, medley, &amp; narasi.</li>
+              <li style="font-size:12px;">Format <span class="mono-code">16 kHz mono WAV float32</span>, segmen tetap <strong>5,0 dtk</strong> (80.000 sampel); <strong>98,42%</strong> penuh (hanya 1,58% zero-padding akhir lagu).</li>
+              <li style="font-size:12px;">Train <strong>49.434</strong> (849 lagu) • Val <strong>6.191</strong> (990 lagu) • Test <strong>6.191</strong> (988 lagu).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="fig-mat" data-caption="Gambar 3.1. Alur Akuisisi, Penyeimbangan, dan Kurasi Audio Musik Tradisional dari YouTube (Unified_Pulau).">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_3_1_acquisition_pipeline.png" alt="Alur Akuisisi Audio" />
+          <div class="fig-cap"><strong>Gambar 3.1</strong> — Pipeline scraping YouTube (<span class="mono-code">yt-dlp</span> &amp; FFmpeg), penyaringan kualitas, dan penyeimbangan target per provinsi.</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">05 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 6: EDA ==================== -->
+    <section class="slide" data-title="Exploratory Data Analysis (EDA)" data-section="04 • Data & EDA">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">04 • Exploratory Data Analysis</span>
+          <h2 class="slide-title">Tiga Pola Data yang Menentukan <em>Keputusan Pemodelan</em></h2>
+        </div>
+        <div class="header-meta">Audit Statistik &amp; Visual Sebelum Prapemrosesan</div>
+      </div>
+
+      <div class="body">
+        <div class="grid-2 flex-1" style="gap:20px;">
+          <div class="fig-mat" data-caption="Gambar 3.2. Hasil EDA Distribusi Jumlah Lagu Unik (Kiri) dan Jumlah Segmen Audio 5 Detik (Kanan) per Klaster Pulau.">
+            <span class="zoom-tag">ZOOM</span>
+            <img src="assets/fig_3_2_eda_class_distribution.png" alt="Distribusi Kelas EDA" />
+            <div class="fig-cap"><strong>Gambar 3.2</strong> — Distribusi jumlah lagu unik &amp; segmen 5 detik per klaster pulau (Train, Val, Test).</div>
+          </div>
+          <div class="fig-mat" data-caption="Gambar 3.3. Hasil EDA Cakupan 38 Provinsi & Bobot Kelas Invers (Kiri) serta Distribusi Panjang Lagu dalam Segmen 5 Detik (Kanan).">
+            <span class="zoom-tag">ZOOM</span>
+            <img src="assets/fig_3_3_eda_province_length.png" alt="Cakupan Provinsi & Panjang Lagu" />
+            <div class="fig-cap"><strong>Gambar 3.3</strong> — Cakupan 38 provinsi, bobot kelas invers, dan distribusi panjang lagu (bimodal).</div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="flex-shrink:0;">
+          <div class="ruled-col">
+            <div style="display:flex; align-items:baseline; justify-content:space-between;">
+              <h4 class="microhead">Ketimpangan Kelas</h4>
+              <span style="font-family:var(--serif); font-size:20px; font-weight:700; color:var(--soga);">5,32×</span>
+            </div>
+            <p class="prose-xs">Sumatera <strong>28,2%</strong> segmen latih (10 prov) vs Maluku <strong>5,3%</strong> (2 prov) → Melandasi evaluasi <strong>Song-Level Macro-F1</strong> + Mixup &amp; Label Smoothing.</p>
+          </div>
+          <div class="ruled-col">
+            <div style="display:flex; align-items:baseline; justify-content:space-between;">
+              <h4 class="microhead">Panjang Lagu Bimodal</h4>
+              <span style="font-family:var(--serif); font-size:20px; font-weight:700; color:var(--indigo);">50,63</span>
+            </div>
+            <p class="prose-xs">Rata-rata segmen/lagu (rentang 14–75; puncak ~20 &amp; ~64–68 segmen) → Ideal digabung lewat <strong>Majority Vote (Modus)</strong>.</p>
+          </div>
+          <div class="ruled-col">
+            <div style="display:flex; align-items:baseline; justify-content:space-between;">
+              <h4 class="microhead">Rentang MFCC Lebar</h4>
+              <span style="font-family:var(--mono); font-size:13px; font-weight:600; color:var(--ink);">[-559; 254]</span>
+            </div>
+            <p class="prose-xs">Jarak skala tajam antara koefisien ke-0 (log-energi) dan koefisien tinggi (1–19) → Wajib <strong>standardisasi per koefisien</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">06 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 7: REKAYASA FITUR ==================== -->
+    <section class="slide" data-title="Rekayasa Fitur: 6-Channel CepstralTransform" data-section="04 • Fitur Audio">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">04 • Rekayasa Fitur Audio</span>
+          <h2 class="slide-title">Representasi 6-Kanal <em>CepstralTransform</em></h2>
+        </div>
+        <div class="header-meta">(1, 20, 157) → (6, 20, 157) = 120 Fitur Cepstral</div>
+      </div>
+
+      <div class="body split-38-62 flex-1">
+        <div class="col" style="justify-content:space-between;">
+          <div class="step-list">
+            <div class="step-item">
+              <span class="step-n">01</span>
+              <div class="step-content">
+                <strong>MFCC Slaney (<span class="mono-code">torchaudio</span>)</strong>
+                <span>16 kHz, <span class="mono-code">n_mfcc=20</span>, <span class="mono-code">n_fft=2048</span>, <span class="mono-code">hop=512</span>, <span class="mono-code">n_mels=128</span>, DCT-II ortho → tensor <strong>(20 × 157)</strong>.</span>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-n">02</span>
+              <div class="step-content">
+                <strong>Dinamika Temporal: Δ &amp; Δ²</strong>
+                <span>Turunan orde 1 &amp; 2 (<span class="mono-code">win_length=5</span>) merekam kecepatan transisi nada dan percepatan ritme.</span>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-n">03</span>
+              <div class="step-content">
+                <strong>3 Kanal Global Standardization</strong>
+                <span>Mean &amp; std <span class="mono-code">float64</span> dihitung <em>eksklusif dari X_train</em> (tanpa data leakage) dan dikunci sebagai <strong>registered buffers</strong>.</span>
+              </div>
+            </div>
+            <div class="step-item">
+              <span class="step-n">04</span>
+              <div class="step-content">
+                <strong>3 Kanal Per-Chunk CMVN</strong>
+                <span>Normalisasi sumbu waktu per segmen 5 dtk untuk meredam beda volume, mikrofon, dan EQ antar-rekaman YouTube.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="wash-note sage">
+            <p class="prose-xs"><strong>Anti Training-Serving Skew:</strong> Seluruh statistik transformasi ikut tersimpan dalam <span class="mono-code">state_dict</span> checkpoint sehingga inferensi web identik dengan pelatihan.</p>
+          </div>
+        </div>
+
+        <div class="fig-mat" data-caption="Gambar 3.4. Visualisasi Heatmap 6-Channel MFCC Hasil CepstralTransform pada Sampel Lagu Tradisional Bali (Bali__339_Dewa_Ayu): Global-Std (Atas) vs Per-Chunk CMVN (Bawah).">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_3_4_mfcc_6ch_heatmap.png" alt="Heatmap 6-Channel MFCC" />
+          <div class="fig-cap"><strong>Gambar 3.4</strong> — Heatmap 6-channel MFCC sampel Bali (<span class="mono-code">Bali__339_Dewa_Ayu</span>): Global-Std (atas) vs Per-Chunk CMVN (bawah).</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">07 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 8: OPTIMISASI ITERATIF ==================== -->
+    <section class="slide" data-title="Progresi Optimisasi Iteratif CNN-MFCC" data-section="05 • Eksperimen">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">05 • Eksperimen &amp; Optimisasi Bertahap</span>
+          <h2 class="slide-title">Dari Baseline CNN 2D ke <em>Multi-Scale CNN 1D</em></h2>
+        </div>
+        <div class="header-meta">+28,79 pp Val / +29,79 pp Test • Hemat 64% VRAM</div>
+      </div>
+
+      <div class="body" style="gap:14px;">
+        <div class="fig-mat" style="height:245px; flex-shrink:0;" data-caption="Gambar 5.1. Progresi Peningkatan Song-Level Macro-F1 (Kiri) dan Efisiensi Peak VRAM GPU RTX 2050 (Kanan) dari Baseline hingga Model Final.">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_5_1_benchmark_progression.png" alt="Progresi Macro-F1 dan Peak VRAM" />
+        </div>
+
+        <table class="booktabs">
+          <thead>
+            <tr>
+              <th style="width:27%;">Tahapan Optimisasi</th>
+              <th style="width:41%;">Inovasi Kunci</th>
+              <th class="num" style="width:12%;">Macro-F1</th>
+              <th class="num" style="width:11%;">Accuracy</th>
+              <th class="num" style="width:9%;">VRAM</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Baseline (Luis &amp; Rokhman 2022)</strong></td>
+              <td>Replikasi CNN 2D 3-lapis + MFCC polos (446.503 param)</td>
+              <td class="num">61,80%</td><td class="num">63,64%</td><td class="num">0,19 GB</td>
+            </tr>
+            <tr>
+              <td><strong>Tahap 1: Modernisasi CNN 2D</strong></td>
+              <td>Norm per-MFCC, BN+SiLU+AvgMaxPool, Cosine AdamW, AMP</td>
+              <td class="num">83,02%</td><td class="num">83,33%</td><td class="num">0,70 GB</td>
+            </tr>
+            <tr>
+              <td><strong>Tahap 2: Fitur 7-Kanal (2D)</strong></td>
+              <td>6-ch (Global-Std + CMVN + Δ, Δ²) + 1-ch CoordConv frekuensi</td>
+              <td class="num">83,53%</td><td class="num">84,04%</td><td class="num">0,72 GB</td>
+            </tr>
+            <tr>
+              <td><strong>Tahap 3: SE-ResNet2D + ASP</strong></td>
+              <td>Blok Residual 2D + Squeeze-and-Excitation + ASP (bs=256)</td>
+              <td class="num">89,97%</td><td class="num">90,30%</td><td class="num">1,97 GB</td>
+            </tr>
+            <tr>
+              <td><strong>Tahap 4: Regularisasi &amp; Tuning BS</strong></td>
+              <td>Mixup + Label Smoothing (0,08) + Cooldown; bs 256→176</td>
+              <td class="num">90,29%</td><td class="num">90,10%</td><td class="num">1,16 GB</td>
+            </tr>
+            <tr>
+              <td><strong>Tahap 5: MusicECAPA1D (180 dtk)</strong></td>
+              <td>CNN 1D SE-Res2Net (6-ch/120 fitur, tanpa CoordConv) + MFA + ASP</td>
+              <td class="num">90,87%</td><td class="num">91,21%</td><td class="num">0,71 GB</td>
+            </tr>
+            <tr class="row-ours">
+              <td><strong>Model Final (15 Epoch) — Val / Test</strong></td>
+              <td>Pelatihan deterministik 4.215 langkah (Epoch 12) • N=990 / 988</td>
+              <td class="num">90,59 / 91,59%</td><td class="num">90,71 / 91,40%</td><td class="num">0,71 GB</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">08 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 9: ARSITEKTUR MUSICECAPA1D ==================== -->
+    <section class="slide" data-title="Arsitektur Model Optimal: MusicECAPA1D" data-section="05 • Arsitektur">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">05 • Arsitektur Model Final</span>
+          <h2 class="slide-title">Multi-Scale 1D CNN: <em>MusicECAPA1D</em></h2>
+        </div>
+        <div class="header-meta">1.306.855 Parameter (4,99 MB FP32) • Peak 0,71 GB VRAM</div>
+      </div>
+
+      <div class="body">
+        <div class="fig-mat flex-1" data-caption="Gambar 4.2. Diagram Arsitektur Multi-Scale 1D CNN Optimal (MusicECAPA1D) Beserta Dimensi Tensor Setiap Blok.">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_4_2_music_ecapa1d_arch.png" alt="Diagram Arsitektur MusicECAPA1D" />
+        </div>
+
+        <div class="split-60-40" style="flex-shrink:0;">
+          <div class="wash-note">
+            <h4 class="microhead" style="color:var(--indigo); margin-bottom:4px;">Mengapa 1D CNN Mengungguli 2D CNN pada MFCC?</h4>
+            <p class="prose-xs">Transformasi <strong>DCT-II</strong> mendecorelasi energi log-Mel menjadi 20 koefisien ortogonal (indeks 0 = energi, rendah = kontur timbre, tinggi = harmonik halus) sehingga <em>tidak</em> memiliki invariansi translasi vertikal seperti citra. Memperlakukan <strong>6 × 20 = 120 fitur</strong> sebagai kanal paralel pada <strong>Conv1d berdilasi</strong> langsung mempelajari interaksi lintas koefisien dan ritme multi-skala.</p>
+          </div>
+          <div class="kv-list">
+            <div class="kv-row"><span class="kv-k">Backbone</span><span class="kv-v">3× <strong>SERes2Block1D</strong> (<span class="mono-code">scale=4, d=2,3,4, SE r=8</span>)</span></div>
+            <div class="kv-row"><span class="kv-k">Agregasi</span><span class="kv-v"><strong>MFA</strong> (768→384) + <strong>AttentiveStatsPool</strong> (768)</span></div>
+            <div class="kv-row"><span class="kv-k">Efisiensi</span><span class="kv-v">VRAM turun <strong>64%</strong> dibanding SE-ResNet2D (1,97→0,71 GB)</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">09 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 10: PELATIHAN & KONVERGENSI ==================== -->
+    <section class="slide" data-title="Konfigurasi Pelatihan & Dinamika Konvergensi" data-section="05 • Pelatihan">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">05 • Protokol Pelatihan &amp; Konvergensi</span>
+          <h2 class="slide-title">Pelatihan Deterministik 15 Epoch &amp; <em>Analisis Cooldown</em></h2>
+        </div>
+        <div class="header-meta">RTX 2050 4 GB • Total 4,63 Menit (278,02 dtk)</div>
+      </div>
+
+      <div class="body">
+        <div class="fig-mat" style="height:282px; flex-shrink:0;" data-caption="Gambar 5.2. Kurva Train vs Validation Loss (Kiri) serta Perkembangan Akurasi & Song-Level Macro-F1 per Epoch (Kanan) dengan Penanda Best Epoch (12) dan Fase Mixup Cooldown.">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_5_2_training_curves.png" alt="Kurva Training dan Validation" />
+        </div>
+
+        <div class="v-divider-grid flex-1">
+          <div>
+            <h4 class="microhead" style="margin-bottom:6px;">Konfigurasi Hyperparameter (<span class="mono-code">seed=42</span>)</h4>
+            <div class="kv-list">
+              <div class="kv-row"><span class="kv-k">Jadwal</span><span class="kv-v">15 epoch (4.215 langkah) • <span class="mono-code">bs=176 / 128</span> • AMP FP16</span></div>
+              <div class="kv-row"><span class="kv-k">Optimizer</span><span class="kv-v">AdamW (<span class="mono-code">2,5e-3 → 2,5e-5</span>), warmup 5% + Cosine, WD <span class="mono-code">1e-3</span></span></div>
+              <div class="kv-row"><span class="kv-k">Regularisasi</span><span class="kv-v">Mixup (<span class="mono-code">α=0,3, p=0,6</span>) 88% awal + 12% Cooldown • LS <span class="mono-code">0,08</span></span></div>
+            </div>
+          </div>
+          <div>
+            <h4 class="microhead" style="color:var(--indigo); margin-bottom:6px;">Dinamika Konvergensi &amp; Seleksi Checkpoint</h4>
+            <ul class="ed-list" style="gap:6px;">
+              <li style="font-size:12.5px;">Target minimal <strong>80% Macro-F1</strong> sudah terlampaui sejak <strong>Epoch ke-3 (87,72%)</strong>.</li>
+              <li style="font-size:12.5px;"><strong>Best Epoch ke-12 (fase Mixup):</strong> Val Song Macro-F1 <strong>90,59%</strong>, Val Acc 90,71%, Val Loss 1,0506.</li>
+              <li style="font-size:12.5px;">Saat Mixup dilepas di Epoch 14–15, Train Acc melonjak ke <strong>99,98%</strong> namun Val F1 turun ke 90,06% → checkpoint otomatis mengunci <strong>Epoch 12</strong> dari overfitting ringan.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">10 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 11: EVALUASI RESMI ==================== -->
+    <section class="slide" data-title="Evaluasi Resmi: Validation vs Held-Out Test" data-section="06 • Evaluasi">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">06 • Evaluasi Resmi Song-Level (Majority Vote / Modus)</span>
+          <h2 class="slide-title">Seluruh 7 Klaster Pulau Melampaui <em>89,86% F1-Score</em></h2>
+        </div>
+        <div class="header-meta">Checkpoint Epoch 12 • Held-Out Test (N = 988 Lagu)</div>
+      </div>
+
+      <div class="body">
+        <div class="kpi-band">
+          <div class="kpi-cell">
+            <span class="kpi-label">Test Song Macro-F1</span>
+            <span class="kpi-num indigo">91,59%</span>
+            <span class="kpi-note">Validation: 90,59% (+1,00 pp)</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Test Song Accuracy</span>
+            <span class="kpi-num">91,40%</span>
+            <span class="kpi-note">903 dari 988 lagu tepat</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Macro Prec. / Recall</span>
+            <span class="kpi-num sage">93,9 / 89,8%</span>
+            <span class="kpi-note">Weighted-F1: 91,42%</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">Test Cross-Entropy</span>
+            <span class="kpi-num soga">0,9771</span>
+            <span class="kpi-note">Turun dari Val 1,0506</span>
+          </div>
+        </div>
+
+        <div class="split-44-56 flex-1">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>Klaster Pulau (Test)</th>
+                <th class="num">Prec.</th>
+                <th class="num">Rec.</th>
+                <th class="num">Test F1</th>
+                <th class="num">N</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Jawa</strong></td><td class="num">93,16%</td><td class="num">94,15%</td><td class="num"><strong>93,65%</strong></td><td class="num">188</td></tr>
+              <tr><td><strong>Bali &amp; Nusa Tenggara</strong></td><td class="num">94,85%</td><td class="num">92,00%</td><td class="num"><strong>93,40%</strong></td><td class="num">100</td></tr>
+              <tr><td><strong>Papua</strong></td><td class="num">96,94%</td><td class="num">87,16%</td><td class="num"><strong>91,79%</strong></td><td class="num">109</td></tr>
+              <tr class="row-ours"><td><strong>Maluku (Terkecil)</strong></td><td class="num"><strong>97,96%</strong></td><td class="num">85,71%</td><td class="num"><strong>91,43%</strong></td><td class="num">56</td></tr>
+              <tr><td><strong>Sulawesi</strong></td><td class="num">94,62%</td><td class="num">87,86%</td><td class="num"><strong>91,11%</strong></td><td class="num">140</td></tr>
+              <tr><td><strong>Kalimantan</strong></td><td class="num">96,23%</td><td class="num">84,30%</td><td class="num"><strong>89,87%</strong></td><td class="num">121</td></tr>
+              <tr><td><strong>Sumatera (Terbesar)</strong></td><td class="num">83,65%</td><td class="num"><strong>97,08%</strong></td><td class="num"><strong>89,86%</strong></td><td class="num">274</td></tr>
+            </tbody>
+          </table>
+
+          <div class="fig-mat" data-caption="Gambar 6.1. Perbandingan F1-Score Song-Level per Klaster Pulau pada Validation dan Held-Out Test terhadap Target Minimal 80%.">
+            <span class="zoom-tag">ZOOM</span>
+            <img src="assets/fig_6_1_per_class_f1.png" alt="Perbandingan F1 per Pulau" />
+            <div class="fig-cap"><strong>Gambar 6.1</strong> — Perbandingan F1-Score Song-Level per pulau (Val vs Held-Out Test) terhadap ambang target 80%.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">11 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 12: CONFUSION MATRIX ==================== -->
+    <section class="slide" data-title="Analisis Matriks Konfusi & Majority-Class Gravity" data-section="06 • Error Analysis">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">06 • Analisis Kesalahan Klasifikasi</span>
+          <h2 class="slide-title">Matriks Konfusi &amp; Fenomena <em>Majority-Class Gravity</em></h2>
+        </div>
+        <div class="header-meta">85 / 988 Lagu Keliru (8,60%) pada Held-Out Test</div>
+      </div>
+
+      <div class="body" style="gap:14px;">
+        <div class="fig-mat" style="height:290px; flex-shrink:0;" data-caption="Gambar 6.2. Matriks Konfusi Song-Level (Modus) pada Validation Set (Kiri, N=990) dan Held-Out Test Set (Kanan, N=988).">
+          <span class="zoom-tag">ZOOM</span>
+          <img src="assets/fig_6_2_confusion_matrix.png" alt="Matriks Konfusi Song-Level" />
+        </div>
+
+        <div class="split-54-46 flex-1">
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th>True → Predicted (Top-5 Error)</th>
+                <th class="num">Lagu Keliru</th>
+                <th class="num">Porsi Kelas Asal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Sulawesi → Sumatera</strong></td><td class="num">17</td><td class="num">12,14%</td></tr>
+              <tr><td><strong>Papua → Sumatera</strong></td><td class="num">10</td><td class="num">9,17%</td></tr>
+              <tr><td><strong>Jawa → Sumatera</strong></td><td class="num">9</td><td class="num">4,79%</td></tr>
+              <tr><td><strong>Kalimantan → Jawa</strong></td><td class="num">6</td><td class="num">4,96%</td></tr>
+              <tr><td><strong>Kalimantan → Sumatera</strong></td><td class="num">6</td><td class="num">4,96%</td></tr>
+            </tbody>
+          </table>
+
+          <div class="wash-note soga" style="display:flex; flex-direction:column; justify-content:center;">
+            <h4 class="microhead" style="color:var(--soga); margin-bottom:6px;">Mengapa 4 dari 5 Error Mengarah ke Sumatera?</h4>
+            <ul class="ed-list" style="gap:6px;">
+              <li style="font-size:12px;"><strong>Majority-Class Gravity:</strong> Sumatera mencakup <strong>28,2%</strong> segmen latih (10 provinsi, ragam Melayu/Minang/Batak) → Recall tertinggi (<strong>97,08%</strong>), Precision terendah (<strong>83,65%</strong>).</li>
+              <li style="font-size:12px;"><strong>Kemiripan Akustik Lintas Tradisi:</strong> Kedekatan vokal Melayu &amp; instrumen petik (Sulawesi–Sumatera) serta perkusi gong (Kalimantan–Jawa).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">12 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 13: BENCHMARKING ==================== -->
+    <section class="slide" data-title="Benchmarking terhadap Penelitian Terdahulu" data-section="07 • Diskusi">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">07 • Diskusi &amp; Benchmarking</span>
+          <h2 class="slide-title">Posisi <em>MusicECAPA1D</em> Dibanding Studi Acuan</h2>
+        </div>
+        <div class="header-meta">Dekomposisi Kontribusi Optimisasi CNN-MFCC</div>
+      </div>
+
+      <div class="body split-58-42 flex-1">
+        <div class="col" style="justify-content:center;">
+          <h4 class="microhead" style="margin-bottom:4px;">Akurasi Klasifikasi Musik Tradisional Indonesia</h4>
+          <div class="tufte-bars">
+            <div class="tbar-row">
+              <div class="tbar-meta">Luis &amp; Rokhman (2022) — Replikasi<small>CNN 2D (446K param) • Unified_Pulau Val</small></div>
+              <div class="tbar-track"><div class="tbar-fill base" style="width:63.64%;"><span class="tbar-tag">F1 61,80%</span></div></div>
+              <div class="tbar-val">63,64%</div>
+            </div>
+            <div class="tbar-row">
+              <div class="tbar-meta">Giri &amp; Radhitya (2023)<small>SVM RBF (67 fitur) • IRSD 10 prov</small></div>
+              <div class="tbar-track"><div class="tbar-fill" style="width:73%;"></div></div>
+              <div class="tbar-val">73,00%</div>
+            </div>
+            <div class="tbar-row">
+              <div class="tbar-meta">Sentana (2026)<small>ConvLSTM • Gamelan Bali 5 kelas</small></div>
+              <div class="tbar-track"><div class="tbar-fill" style="width:75%;"></div></div>
+              <div class="tbar-val">75,00%</div>
+            </div>
+            <div class="tbar-row">
+              <div class="tbar-meta">Mahardhika dkk. (2023)<small>PCC-LDA + K-NN • IRSD 10 prov</small></div>
+              <div class="tbar-track"><div class="tbar-fill" style="width:84.7%;"></div></div>
+              <div class="tbar-val">84,70%</div>
+            </div>
+            <div class="tbar-row">
+              <div class="tbar-meta">Nengsih dkk. (2026)<small>CNN Ringan + MFCC • 4 instrumen</small></div>
+              <div class="tbar-track"><div class="tbar-fill" style="width:85.71%;"><span class="tbar-tag">F1 85%</span></div></div>
+              <div class="tbar-val">85,71%</div>
+            </div>
+            <div class="tbar-row">
+              <div class="tbar-meta" style="color:var(--indigo);">MusicECAPA1D — Penelitian Ini<small>CNN 1D (1,31M) • 38 prov → 7 pulau (Test)</small></div>
+              <div class="tbar-track"><div class="tbar-fill ours" style="width:91.40%;"><span class="tbar-tag">F1 91,59%</span></div></div>
+              <div class="tbar-val" style="color:var(--indigo);">91,40%</div>
+            </div>
+          </div>
+          <p class="prose-xs" style="color:var(--ink-3); margin-top:10px;">*Studi lain menggunakan dataset &amp; jumlah kelas berbeda; komparasi langsung pada split Validation identik adalah terhadap replikasi Luis &amp; Rokhman (2022).</p>
+        </div>
+
+        <div class="col" style="justify-content:space-between; border-left:1px solid var(--rule); padding-left:28px;">
+          <div>
+            <h4 class="microhead" style="margin-bottom:8px;">Dekomposisi Kontribusi (Split Validation)</h4>
+            <div class="step-list">
+              <div class="step-item">
+                <span class="step-n">+21,2</span>
+                <div class="step-content">
+                  <strong>Normalisasi &amp; Modernisasi Blok (pp)</strong>
+                  <span>Norm per-MFCC, BN+SiLU, Avg+MaxPool, Cosine AdamW mengangkat F1 61,80% → 83,02%.</span>
+                </div>
+              </div>
+              <div class="step-item">
+                <span class="step-n">+7,3</span>
+                <div class="step-content">
+                  <strong>Fitur Dinamis, SE-ResNet2D &amp; Mixup (pp)</strong>
+                  <span>Δ/Δ² + CMVN, SE-ResNet2D + ASP, Mixup + LS + bs 176 mendorong F1 ke 90,29% (1,16 GB).</span>
+                </div>
+              </div>
+              <div class="step-item">
+                <span class="step-n">+0,6</span>
+                <div class="step-content">
+                  <strong>Peralihan ke Multi-Scale 1D CNN (pp)</strong>
+                  <span>MusicECAPA1D mencapai 90,87% (180 dtk) / 91,59% (Test) sambil memangkas <strong>64% VRAM</strong> ke 0,71 GB.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="wash-note">
+            <p class="prose-xs"><strong>Intisari:</strong> Menyelaraskan arsitektur dengan struktur matematis DCT-II menghasilkan akurasi tertinggi sekaligus <strong>3× lebih hemat memori</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">13 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 14: DEPLOYMENT ==================== -->
+    <section class="slide" data-title="Deployment: Aplikasi Web Streamlit & Inferensi CPU" data-section="08 • Deployment">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">08 • Deployment &amp; Uji Inferensi End-to-End</span>
+          <h2 class="slide-title">Aplikasi Web <em>Streamlit Community Cloud</em></h2>
+        </div>
+        <div class="header-meta">best_music_ecapa1d.pt (5,05 MB) • CPU 0,18–0,29 dtk/lagu</div>
+      </div>
+
+      <div class="body">
+        <div class="grid-2 flex-1" style="gap:20px;">
+          <div class="fig-mat" data-caption="Gambar D.1. Tampilan Utama Aplikasi Streamlit: Sidebar Informasi Model, Unggah Audio, Hasil Prediksi (Papua 92,06%), dan Grafik Probabilitas 7 Klaster Pulau.">
+            <span class="zoom-tag">ZOOM</span>
+            <img src="assets/fig_d_1_streamlit_main.png" alt="Tampilan Utama Streamlit" />
+            <div class="fig-cap"><strong>Gambar D.1</strong> — Sidebar info model CPU, unggah audio, prediksi Majority Vote (Papua 92,06%), dan grafik probabilitas.</div>
+          </div>
+          <div class="fig-mat" data-caption="Gambar D.2. Tampilan Lanjutan Hasil Prediksi Streamlit: Tabel Probabilitas serta Vote Chunk per Pulau dan Visualisasi 6-Channel MFCC (Chunk Pertama).">
+            <span class="zoom-tag">ZOOM</span>
+            <img src="assets/fig_d_2_streamlit_detail.png" alt="Tampilan Lanjutan Streamlit" />
+            <div class="fig-cap"><strong>Gambar D.2</strong> — Tabel probabilitas &amp; vote chunk per pulau serta panel lipat visualisasi 6-Channel MFCC.</div>
+          </div>
+        </div>
+
+        <div class="grid-4" style="flex-shrink:0;">
+          <div class="ruled-col">
+            <h4 class="microhead">Self-Contained</h4>
+            <p class="prose-xs">Satu berkas <strong>5,05 MB</strong> berisi 1,31M bobot, label 7 pulau, &amp; buffer Global-Std.</p>
+          </div>
+          <div class="ruled-col">
+            <h4 class="microhead">Cepat di CPU</h4>
+            <p class="prose-xs">Inferensi <strong>0,18–0,29 dtk/lagu</strong> (20 segmen) pada Ryzen 7 7435HS tanpa GPU.</p>
+          </div>
+          <div class="ruled-col">
+            <h4 class="microhead">Multi-Format</h4>
+            <p class="prose-xs">Dukung <span class="mono-code">.wav/.mp3/.m4a/.ogg/.flac</span> (FFmpeg) + penggeser stride 2,5–5,0 dtk.</p>
+          </div>
+          <div class="ruled-col">
+            <h4 class="microhead">Validasi Nyata</h4>
+            <p class="prose-xs">Papua: <strong>20/20 segmen benar</strong> (demo <strong>92,06%</strong>); kasus irisan (Bali/Banten) teraudit.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">14 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 15: KETERBATASAN & REKOMENDASI ==================== -->
+    <section class="slide" data-title="Keterbatasan & Rekomendasi Pengembangan" data-section="09 • Rekomendasi">
+      <div class="slide-header">
+        <div class="header-left">
+          <span class="kicker">09 • Evaluasi Kritis &amp; Arah Lanjutan</span>
+          <h2 class="slide-title">Keterbatasan Teknis &amp; <em>Rekomendasi Pengembangan</em></h2>
+        </div>
+        <div class="header-meta">Catatan Kritis &amp; Roadmap Riset Berikutnya</div>
+      </div>
+
+      <div class="body v-divider-grid flex-1" style="padding-top:6px;">
+        <div class="col" style="gap:18px;">
+          <h3 class="subhead" style="color:var(--soga); font-size:22px;">Keterbatasan Saat Ini</h3>
+
+          <div class="ruled-col-strong">
+            <span class="col-index">LIMITASI 01</span>
+            <h3 class="subhead">Majority-Class Gravity (Imbalance 5,32×)</h3>
+            <p class="prose-sm">Dominasi Sumatera (13.955 segmen / 238 lagu latih) dibanding Maluku (2.623 segmen / 46 lagu latih) tetap memicu bias prediksi ke Sumatera — tercermin pada <strong>4 dari 5 pasangan error terbesar</strong> serta Precision Sumatera terendah (<strong>83,65%</strong>).</p>
+          </div>
+
+          <div class="ruled-col-strong">
+            <span class="col-index">LIMITASI 02</span>
+            <h3 class="subhead">Kesenjangan Segmen 5 dtk vs Lagu Utuh</h3>
+            <p class="prose-sm">Pada Held-Out Test, akurasi per segmen 5 detik berada di <strong>66,97%</strong> (Macro-F1 <strong>65,49%</strong>) sebelum naik ke <strong>91,40%</strong> lewat agregasi modus. Potongan pendek berisi intro, hening, atau perkusi lintas wilayah masih sulit dibedakan hanya dengan fitur cepstral MFCC.</p>
+          </div>
+        </div>
+
+        <div class="col" style="gap:14px;">
+          <h3 class="subhead" style="color:var(--indigo); font-size:22px;">Rekomendasi Pengembangan</h3>
+
+          <div class="step-list">
+            <div class="step-item" style="padding:14px 0;">
+              <span class="step-n">01</span>
+              <div class="step-content">
+                <strong style="font-size:14.5px;">Ekspansi Korpus Kelas Minoritas</strong>
+                <span style="font-size:13px;">Menambah keragaman rekaman Maluku (46 lagu latih) dan Bali/NT (85 lagu latih) untuk menyeimbangkan prior kelas dan menekan tarikan Sumatera.</span>
+              </div>
+            </div>
+            <div class="step-item" style="padding:14px 0;">
+              <span class="step-n">02</span>
+              <div class="step-content">
+                <strong style="font-size:14.5px;">Fusi Fitur Harmonik Ringan &amp; Augmentasi</strong>
+                <span style="font-size:13px;">Menggabungkan <strong>Chroma / CQT</strong> ringan serta SpecAugment lembut atau penyesuaian bobot kelas demi mengangkat akurasi di tingkat segmen 5 detik.</span>
+              </div>
+            </div>
+            <div class="step-item" style="padding:14px 0;">
+              <span class="step-n">03</span>
+              <div class="step-content">
+                <strong style="font-size:14.5px;">Ekspor ONNX / TorchScript &amp; Uji OOD</strong>
+                <span style="font-size:13px;">Menguji generalisasi pada rekaman lapangan baru di luar korpus YouTube sambil menjaga jejak ringan (1,31M param, 0,71 GB VRAM, &lt;0,3 dtk CPU).</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>IS794-CL Kelompok 06 — Optimisasi CNN-MFCC Musik Tradisional Indonesia</span>
+        <span class="folio">15 / 16</span>
+      </div>
+    </section>
+
+    <!-- ==================== SLIDE 16: CLOSING ==================== -->
+    <section class="slide slide-closing" data-title="Kesimpulan, Referensi & Penutup" data-section="10 • Penutup">
+      <div class="closing-top">
+        <span class="kicker">10 • Kesimpulan &amp; Penutup</span>
+        <span style="font-family:var(--mono); font-size:11px; color:#A8A297;">IS794-CL • KELOMPOK 06 • UNIVERSITAS MULTIMEDIA NUSANTARA</span>
+      </div>
+
+      <div>
+        <h2 class="closing-title">
+          Optimisasi <em>MusicECAPA1D</em> membuktikan akurasi nasional yang tinggi dan efisiensi komputasi dapat dicapai secara bersamaan.
+        </h2>
+
+        <div class="closing-kpis">
+          <div class="closing-kpi">
+            <strong>91,59%</strong>
+            <span>Test Song Macro-F1</span>
+            <small>Melampaui target 80% (+29,79 pp dari baseline 61,80%).</small>
+          </div>
+          <div class="closing-kpi">
+            <strong>7 / 7 Pulau</strong>
+            <span>Merata ≥ 89,86% F1</span>
+            <small>Jawa 93,65%, Bali/NT 93,40%, Maluku Precision 97,96%.</small>
+          </div>
+          <div class="closing-kpi">
+            <strong>0,71 GB</strong>
+            <span>Peak VRAM RTX 2050</span>
+            <small>Hemat 64% dibanding SE-ResNet2D; 1,31M parameter.</small>
+          </div>
+          <div class="closing-kpi">
+            <strong>&lt; 0,3 dtk</strong>
+            <span>Siap Deployment Web</span>
+            <small>Checkpoint 5,05 MB berjalan lancar di Streamlit Cloud CPU.</small>
+          </div>
+        </div>
+
+        <div class="closing-refs">
+          <strong>Referensi Utama (12 Jurnal &amp; Konferensi)</strong>
+          Luis &amp; Rokhman (2022, IJCCS) • Mahardhika dkk. (2023, IEEE ICCoSITE) • Giri &amp; Radhitya (2023, JNATIA) • Muljono dkk. (2024, IAES IJ-AI) • Auliya dkk. (2025, IIETA MMEP) • Nengsih dkk. (2026, NEDJR) • Sentana (2026, JITET) • Desplanques dkk. (2020, Interspeech — ECAPA-TDNN) • Gao dkk. (2021, IEEE TPAMI — Res2Net) • Hu dkk. (2018, CVPR — SE-Net) • Zhang dkk. (2018, ICLR — Mixup) • Chapman dkk. (2000 — CRISP-DM).
+        </div>
+      </div>
+
+      <div class="closing-bottom">
+        <div class="closing-ai">
+          <strong style="color:#E5E0D5;">Transparansi AI:</strong> Gemini/Antigravity, Claude, &amp; ChatGPT dimanfaatkan untuk bantuan penelusuran literatur, debugging PyTorch, diagram, dan penyuntingan bahasa; seluruh keputusan eksperimen, validasi metrik, dan verifikasi kode dikendalikan penuh oleh penulis.
+        </div>
+        <div class="closing-qa">Terima Kasih — Sesi Q&amp;A</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Minimal Floating HUD -->
+<div class="hud" role="toolbar" aria-label="Navigasi Presentasi">
+  <button id="btnPrev" title="Sebelumnya (←)">←</button>
+  <span class="hud-counter" id="slideCounter">01 / 16</span>
+  <button id="btnNext" title="Berikutnya (→ / Spasi)">→</button>
+  <span class="hud-sep"></span>
+  <button id="btnGrid" title="Grid Overview (G)">GRID</button>
+  <button id="btnFull" title="Layar Penuh (F)">FULL</button>
+  <button id="btnPrint" title="Cetak / Simpan PDF (P)">PDF</button>
+</div>
+
+<!-- Overview Modal -->
+<div class="overview-modal" id="overviewModal">
+  <div class="overview-top">
+    <h2>Daftar Slide — IS794-CL Kelompok 06</h2>
+    <button class="overview-close" id="overviewClose">TUTUP (ESC)</button>
+  </div>
+  <div class="overview-grid" id="overviewGrid"></div>
+</div>
+
+<!-- Image Lightbox -->
+<div class="lightbox" id="lightbox">
+  <img id="lightboxImg" src="" alt="Perbesar Gambar" />
+  <div class="lightbox-cap" id="lightboxCap"></div>
+</div>
+
+<script>
+  (function () {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const total = slides.length;
+    const viewport = document.getElementById('deckViewport');
+    const counter = document.getElementById('slideCounter');
+    const progressRail = document.getElementById('progressRail');
+    const btnPrev = document.getElementById('btnPrev');
+    const btnNext = document.getElementById('btnNext');
+    const btnGrid = document.getElementById('btnGrid');
+    const btnFull = document.getElementById('btnFull');
+    const btnPrint = document.getElementById('btnPrint');
+    const overviewModal = document.getElementById('overviewModal');
+    const overviewGrid = document.getElementById('overviewGrid');
+    const overviewClose = document.getElementById('overviewClose');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCap = document.getElementById('lightboxCap');
+
+    let current = 0;
+
+    function scaleDeck() {
+      const scale = Math.min(window.innerWidth / 1280, window.innerHeight / 720) * 0.965;
+      viewport.style.transform = `scale(${scale})`;
+    }
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function showSlide(idx, updateHash = true) {
+      current = Math.max(0, Math.min(total - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      counter.textContent = `${pad(current + 1)} / ${pad(total)}`;
+      progressRail.style.width = `${((current + 1) / total) * 100}%`;
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === total - 1;
+      if (updateHash) history.replaceState(null, '', `#slide-${current + 1}`);
+      overviewGrid.querySelectorAll('.ov-card').forEach((c, i) => c.classList.toggle('current', i === current));
+    }
+
+    function buildOverview() {
+      overviewGrid.innerHTML = '';
+      slides.forEach((s, i) => {
+        const card = document.createElement('div');
+        card.className = 'ov-card' + (i === current ? ' current' : '');
+        card.innerHTML = `
+          <div class="ov-num">${pad(i + 1)} • ${s.dataset.section || ''}</div>
+          <div class="ov-title">${s.dataset.title || 'Slide ' + (i + 1)}</div>
+        `;
+        card.addEventListener('click', () => {
+          showSlide(i);
+          overviewModal.classList.remove('open');
+        });
+        overviewGrid.appendChild(card);
+      });
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+
+    document.querySelectorAll('.fig-mat').forEach(box => {
+      box.addEventListener('click', () => {
+        const img = box.querySelector('img');
+        if (!img) return;
+        lightboxImg.src = img.src;
+        lightboxCap.textContent = box.dataset.caption || img.alt || '';
+        lightbox.classList.add('open');
+      });
+    });
+
+    lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+    btnPrev.addEventListener('click', () => showSlide(current - 1));
+    btnNext.addEventListener('click', () => showSlide(current + 1));
+    btnGrid.addEventListener('click', () => overviewModal.classList.toggle('open'));
+    overviewClose.addEventListener('click', () => overviewModal.classList.remove('open'));
+    btnFull.addEventListener('click', toggleFullscreen);
+    btnPrint.addEventListener('click', () => window.print());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        lightbox.classList.remove('open');
+        overviewModal.classList.remove('open');
+        return;
+      }
+      if (lightbox.classList.contains('open') || overviewModal.classList.contains('open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); showSlide(current + 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); showSlide(current - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); showSlide(0); }
+      else if (e.key === 'End') { e.preventDefault(); showSlide(total - 1); }
+      else if (e.key.toLowerCase() === 'g') { e.preventDefault(); overviewModal.classList.toggle('open'); }
+      else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key.toLowerCase() === 'p') { e.preventDefault(); window.print(); }
+    });
+
+    let touchX = 0;
+    document.addEventListener('touchstart', (e) => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+    document.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (Math.abs(dx) > 50) showSlide(dx < 0 ? current + 1 : current - 1);
+    }, { passive: true });
+
+    window.addEventListener('resize', scaleDeck);
+    scaleDeck();
+    buildOverview();
+    const m = window.location.hash.match(/#slide-(\d+)/);
+    showSlide(m ? parseInt(m[1], 10) - 1 : 0, false);
+  })();
+</script>
+</body>
+</html>
