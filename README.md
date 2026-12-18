@@ -309,9 +309,9 @@ Target minimal Song-Level Macro-F1 80% sudah terlampaui sejak Epoch ke-3. Saat f
 
 Pelatihan penuh 15 epoch dijalankan pada **NVIDIA GeForce RTX 2050 Laptop (4 GB VRAM)** dan selesai dalam **278,02 detik (4,63 menit)**, rata-rata ±18,5 detik/epoch, dengan puncak VRAM **727,97 MB**.
 
-### Eksperimen Otonom (`autoresearch_cnn_mfcc`)
+### Tahapan Eksplorasi dan Optimisasi Model
 
-Direktori `autoresearch_cnn_mfcc/` berisi adaptasi [karpathy/autoresearch](https://github.com/karpathy/autoresearch) yang dipakai untuk menemukan arsitektur model terbaik (Exp 1–15, tercatat di `results.tsv`). `prepare.py` berisi loader cache dan harness evaluasi yang tidak diubah; `train.py` dioptimasi oleh agent; `program.md` berisi instruksi loop eksperimen. Direktori ini di-ignore oleh Git utama dan berdiri sebagai repositori terpisah.
+Pengembangan model dilakukan secara bertahap dari replikasi baseline CNN 2D (Luis & Rokhman, 2022) melalui serangkaian eksperimen terstruktur (penambahan normalisasi cepstral, fitur 7-kanal dengan turunan temporal, blok residual ber-atensi SE-ResNet2D, regularisasi Mixup + Label Smoothing, hingga arsitektur 1D multi-skala `MusicECAPA1D`).
 
 ---
 
@@ -410,7 +410,7 @@ Tugas_Akhir/
 ├── app.py                                  # Aplikasi Streamlit inferensi audio
 ├── requirements.txt                        # Dependensi Python (Streamlit Cloud)
 ├── packages.txt                            # Dependensi sistem (ffmpeg, libsndfile1)
-├── .gitignore                              # Mengecualikan cache & repo autoresearch
+├── .gitignore                              # Mengecualikan cache & berkas sementara lokal
 ├── .streamlit/
 │   └── config.toml                         # Konfigurasi UI & batas upload
 ├── notebooks/
@@ -435,7 +435,6 @@ Tugas_Akhir/
 │       └── daftar_jurnal_musik_daerah_indonesia_5_tahun.md
 ├── cnn_mfcc_baseline/
 │   └── mfcc_cache/                         # Cache MFCC .npy (di-ignore Git)
-├── autoresearch_cnn_mfcc/                  # Eksperimen otonom (repo terpisah, di-ignore Git)
 └── archive/
     ├── cnn_mfcc_baseline_legacy/           # Baseline CNN+MFCC Luis & Rokhman (2022)
     └── templates/                          # Template laporan
@@ -453,8 +452,7 @@ Jika repositori ini bermanfaat untuk penelitian Anda, silakan sitasi proyek ini:
 
 ```bibtex
 @misc{kelompok06is794_2026,
-  author       = {Christian Zoe Beru Tena and Kelvin Alexander and Valentino Candako Hardi and
-                  Alfonsus Ronaldy Hidayat and Bimo Sekti Mahardika},
+  author       = {Christian Zoe Beru Tena and Kelvin Alexander and Alfonsus Ronaldy Hidayat},
   title        = {Optimisasi Convolutional Neural Network (CNN) Berbasis Fitur MFCC untuk
                   Klasifikasi Asal Wilayah Musik Tradisional Indonesia (7 Klaster Pulau)},
   year         = {2026},
@@ -494,9 +492,7 @@ Tim Kelompok 06 — IS794-CL:
 
 1. Christian Zoe Beru Tena — 00000108336
 2. Kelvin Alexander — 00000106797
-3. Valentino Candako Hardi — 00000107746
-4. Alfonsus Ronaldy Hidayat — 00000112181
-5. Bimo Sekti Mahardika — 00000126658
+3. Alfonsus Ronaldy Hidayat — 00000112181
 
 Untuk pertanyaan atau masalah:
 
